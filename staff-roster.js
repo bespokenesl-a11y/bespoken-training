@@ -72,6 +72,9 @@ var CSS = [
 ".sr-form textarea{flex:1 1 100%; min-height:56px; width:100%;}",
 ".sr-soon{border:1px dashed var(--line); border-radius:8px; padding:10px 12px; color:var(--gray); font-size:13px;}",
 ".sr-msg{font-size:12px; margin-top:4px;}",
+".sr-score{display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:6px;}",
+".sr-score input[type=number]{width:72px;}",
+".sr-result{margin-top:4px;}",
 "@media (max-width:720px){",
 "  .sr-scroll{overflow-x:visible;}",
 "  .sr-table > thead{display:none;}",
@@ -203,6 +206,30 @@ function vocabBadgeHtml(state){
 }
 
 // ---------- the roster ----------
+// ---------- Language Clarity post-test scores ----------
+// 90 or higher meets the objective. Progress counts come only from scores.
+var LC_GOAL = 90;
+function lcScoreState(o){
+  if (o.post_test_pct === null || o.post_test_pct === undefined) return "untested";
+  return o.post_test_pct >= LC_GOAL ? "met" : "continue";
+}
+function lcResultHtml(o){
+  var st = lcScoreState(o);
+  if (st === "untested") return '<span class="badge idle">Not yet tested</span>';
+  var when = o.post_test_date ? ' <span class="sr-muted">post-test ' + esc(fmtDate(o.post_test_date)) + '</span>' : "";
+  if (st === "met") return '<span class="badge pass">Objective met</span> <span class="sr-muted">' + esc(o.post_test_pct) + '</span>' + when;
+  return '<span class="badge training">' + esc(o.post_test_pct) + ' · Continue training</span>' + when;
+}
+function lcProgress(objectives){
+  var assigned = objectives.filter(function(o){ return o.status !== "available"; });
+  return {
+    total: objectives.length,
+    assigned: assigned.length,
+    tested: assigned.filter(function(o){ return lcScoreState(o) !== "untested"; }).length,
+    met: assigned.filter(function(o){ return lcScoreState(o) === "met"; }).length
+  };
+}
+
 function mount(opts){
   injectCss();
   var api = opts.authFetch;
@@ -359,7 +386,7 @@ function mount(opts){
     ]));
     loading(panel);
     Promise.all([
-      getJson("/rest/v1/language_clarity_sound_objectives?user_id=eq." + encodeURIComponent(p.id) + "&select=id,round,position,phoneme,category,gloss,heard,freq_label,example_word,status,assigned_note,pending_sri_migration&order=round.desc,category.asc"),
+      getJson("/rest/v1/language_clarity_sound_objectives?user_id=eq." + encodeURIComponent(p.id) + "&select=id,round,position,phoneme,category,gloss,heard,freq_label,example_word,status,assigned_note,pending_sri_migration,post_test_pct,post_test_date&order=round.desc,category.asc"),
       getJson("/rest/v1/language_clarity_rounds?user_id=eq." + encodeURIComponent(p.id) + "&select=id,user_id,round_number,participant_type,status,requested_at,approved_at,declined_at,completed_at,pre_test_result_id,post_test_result_id&order=round_number.asc"),
       getJson("/rest/v1/language_clarity_results?user_id=eq." + encodeURIComponent(p.id) + "&select=id,test_type,round,session_date,created_at,recording_path&order=created_at.asc")
     ]).then(function(d){
@@ -367,8 +394,12 @@ function mount(opts){
       var objectives = d[0], rounds = d[1], results = d[2];
       var reload = function(){ renderLc(panel, p); onDataChanged("lc"); };
 
-      var assigned = objectives.filter(function(o){ return o.status !== "available"; }).length;
-      renderLcObjectives(section(panel, "Objectives — " + assigned + " of " + objectives.length + " sounds assigned"), objectives, reload);
+      var prog = lcProgress(objectives);
+      var objBox = section(panel, "Objectives — " + prog.assigned + " of " + prog.total + " sounds assigned");
+      if (prog.assigned){
+        objBox.appendChild(el("div", { class: "sr-line", html: "<b>" + prog.met + " of " + prog.assigned + "</b> assigned sounds met (post-test " + LC_GOAL + " or higher) · " + prog.tested + " tested so far" }));
+      }
+      renderLcObjectives(objBox, objectives, reload);
       renderLcStatus(section(panel, "Training status"), p, rounds, results, reload);
       renderLcResults(section(panel, "Pre-test and post-test results"), rounds, results);
       renderNotes(section(panel, "Notes"), p, "language_clarity");
@@ -400,14 +431,16 @@ function mount(opts){
     });
   }
 
-  // One Assign/Unassign toggle. Any status other than "available" counts as
-  // assigned (older rows may still say practicing/resolved).
+  // One Assign/Unassign toggle (status is "assigned" or "available"). A met
+  // sound stays assigned and open for practice until someone unassigns it.
   function renderSound(o, reload){
-    var isAssigned = o.status !== "available";
+    var isAssigned = o.status === "assigned";
     var label = (window.LCTaxonomy && window.LCTaxonomy.soundLabel) ? window.LCTaxonomy.soundLabel(o.position, o.phoneme, o.gloss) : ("/" + o.phoneme + "/");
     var main = el("div", { class: "sr-sound-main", html:
       esc(label) + ' <span class="badge ' + (isAssigned ? "ready" : "idle") + '">' + (isAssigned ? "Assigned" : "Available") + '</span>' +
-      '<div class="sr-muted">heard /' + esc(o.heard || "") + '/' + (o.freq_label ? " · " + esc(o.freq_label) : "") + (o.example_word ? " · " + esc(o.example_word) : "") + '</div>' });
+      '<div class="sr-muted">heard /' + esc(o.heard || "") + '/' + (o.freq_label ? " · " + esc(o.freq_label) : "") + (o.example_word ? " · " + esc(o.example_word) : "") + '</div>' +
+      ((isAssigned || lcScoreState(o) !== "untested") ? '<div class="sr-result">' + lcResultHtml(o) + '</div>' : "") });
+    if (isAdmin && (isAssigned || lcScoreState(o) !== "untested")) main.appendChild(renderScoreControl(o, reload));
     var m = msgEl();
     var toggle = el("button", { class: "mini-btn", type: "button", text: isAssigned ? "Unassign" : "Assign", "aria-pressed": isAssigned ? "true" : "false" });
     toggle.addEventListener("click", function(){
@@ -427,6 +460,41 @@ function mount(opts){
         .catch(function(e){ save.disabled = false; setMsg(m, e.message); });
     });
     return el("div", { class: "sr-sound" }, [main, el("div", { class: "sr-sound-actions" }, [toggle, note, save]), m]);
+  }
+
+  // Admin only (the database refuses anyone else): post-test score and date.
+  function renderScoreControl(o, reload){
+    var scored = lcScoreState(o) !== "untested";
+    var pct = el("input", { type: "number", min: "0", max: "100", step: "1", placeholder: "0–100", "aria-label": "Post-test score (0 to 100)" });
+    if (scored) pct.value = o.post_test_pct;
+    var date = el("input", { type: "date", "aria-label": "Post-test date" });
+    date.value = o.post_test_date || todayStr();
+    var save = el("button", { class: "mini-btn", type: "button", text: scored ? "Update score" : "Save score" });
+    var m = msgEl();
+    var url = "/rest/v1/language_clarity_sound_objectives?id=eq." + encodeURIComponent(o.id);
+    save.addEventListener("click", function(){
+      var v = pct.value.trim();
+      var n = Number(v);
+      if (v === "" || !/^\d+$/.test(v) || n < 0 || n > 100){ setMsg(m, "Enter a whole number from 0 to 100."); return; }
+      if (!date.value){ setMsg(m, "Pick the post-test date."); return; }
+      save.disabled = true;
+      write("PATCH", url, { post_test_pct: n, post_test_date: date.value })
+        .then(reload)
+        .catch(function(e){ save.disabled = false; setMsg(m, e.message); });
+    });
+    var kids = [el("span", { class: "sr-muted", text: "Post-test score" }), pct, date, save];
+    if (scored){
+      var clear = el("button", { class: "mini-btn", type: "button", text: "Clear" });
+      clear.addEventListener("click", function(){
+        if (!confirm("Clear this sound's post-test score?")) return;
+        clear.disabled = true;
+        write("PATCH", url, { post_test_pct: null, post_test_date: null })
+          .then(reload)
+          .catch(function(e){ clear.disabled = false; setMsg(m, e.message); });
+      });
+      kids.push(clear);
+    }
+    return el("div", {}, [el("div", { class: "sr-score" }, kids), m]);
   }
 
   var LC_ROUND_LABEL = { pending_approval: "Pending approval", active: "Active", complete: "Complete", declined: "Declined" };
