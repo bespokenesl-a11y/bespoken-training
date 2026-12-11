@@ -47,37 +47,36 @@
   tr:last-child td{border-bottom:none;}
   .empty{color:var(--gray); font-size:14px; padding:8px 2px;}
   .pill{display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600;}
-  .pill.ok{background:#1c3a24; color:var(--ok);}
-  .pill.warn{background:#3a3218; color:var(--warn);}
+  .pill.active{background:#1c3a24; color:var(--ok);}
+  .pill.pending{background:#3a3218; color:var(--warn);}
   .pill.none{background:#3a1c26; color:var(--bad);}
-  select, input[type=text], input[type=date], textarea{
+  select, input[type=text], input[type=date], input[type=number], textarea{
     background:#0f1440; color:var(--white); border:1px solid var(--line);
     border-radius:6px; padding:8px 10px; font-size:14px; font-family:inherit;
   }
-  textarea{width:100%; min-height:60px; resize:vertical;}
   .btn{
     background:var(--ice); color:var(--navy); border:none; border-radius:8px;
     padding:8px 16px; font-size:13px; font-weight:700; cursor:pointer;
   }
   .btn:hover{filter:brightness(1.05);}
-  .btn.secondary{background:transparent; color:var(--ice); border:1px solid var(--ice);}
   .btn:disabled{opacity:.5; cursor:not-allowed;}
-  .mini-btn{background:transparent; color:var(--ice); border:1px solid var(--ice); border-radius:6px; padding:4px 10px; font-size:12px; cursor:pointer;}
+  .mini-btn{background:transparent; color:var(--ice); border:1px solid var(--ice); border-radius:6px; padding:4px 10px; font-size:12px; cursor:pointer; text-decoration:none; display:inline-block;}
   .mini-btn:disabled{opacity:.5; cursor:not-allowed;}
-  .row-msg{font-size:12px; margin-top:4px;}
-  .form-grid{display:flex; flex-wrap:wrap; gap:12px; align-items:end;}
   .field{display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--gray);}
   .top-row{display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:10px;}
   .signout{color:var(--gray); font-size:13px; cursor:pointer; text-decoration:underline;}
-  .student-block{border-bottom:1px solid var(--line); padding:16px 0;}
-  .student-block:last-child{border-bottom:none;}
-  .student-head{display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:6px; cursor:pointer;}
-  .student-head .sname{font-weight:700;}
-  .student-head .smeta{color:var(--gray); font-size:12px;}
-  .stat-line{font-size:13px; color:var(--ice); margin:4px 0;}
-  .notes-area{margin-top:12px; padding-top:12px; border-top:1px dashed var(--line);}
-  .note-row{background:#0f1440; border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:8px; font-size:13px;}
-  .note-row .nmeta{color:var(--gray); font-size:11px; margin-bottom:4px;}
+  .badge{display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700;}
+  .badge.pass{background:#1c3a24; color:var(--ok);}
+  .badge.fail{background:#3a1c26; color:var(--bad);}
+  .badge.training{background:#3a3218; color:var(--warn);}
+  .badge.ready{background:#1a2a4a; color:var(--ice);}
+  .badge.idle{background:#20264a; color:var(--gray);}
+  .word-chip{display:inline-flex; align-items:center; gap:5px; background:#0f1440; border:1px solid var(--line); border-radius:999px; padding:4px 10px 4px 6px; font-size:12px; margin:3px 4px 3px 0;}
+  .word-pool{max-height:220px; overflow-y:auto; padding:6px 2px; border:1px solid var(--line); border-radius:8px; margin:6px 0;}
+  @media (max-width:720px){
+    body{padding:20px 12px 60px;}
+    .panel{padding:16px 14px;}
+  }
 </style>
 </head>
 <body>
@@ -92,7 +91,7 @@
     <div id="frozen" class="hidden">
       <h1>Account frozen</h1>
       <p>Your trainer access has been frozen. If you think this is a mistake, reach out to your admin.</p>
-      <p><a href="index.html">Back to sign in</a></p>
+      <p><a href="staff-login.html" id="frozenSignout">Sign out</a></p>
     </div>
 
     <div id="app" class="hidden">
@@ -109,20 +108,21 @@
 
       <div class="panel" id="studentsPanel">
         <h2>My students</h2>
-        <p class="desc">Students currently assigned to you. Click a name to see their progress notes and add a new one.</p>
-        <div id="studentsBody"><div class="empty">Loading…</div></div>
-        <div class="empty hidden" id="studentsEmpty">No students are assigned to you yet — ask an admin to assign you some in the Roster.</div>
+        <p class="desc">Students assigned to you. Click a name for their signup information, or a track for its objectives, training status, results and notes. You can assign or unassign Language Clarity sounds and add notes; the admin starts rounds and records post-test scores.</p>
+        <div id="rosterBody"><div class="empty">Loading…</div></div>
       </div>
     </div>
   </div>
 
+<script src="lc-taxonomy.js"></script>
+<script src="staff-roster.js"></script>
 <script>
 (function(){
   "use strict";
   var SUPABASE_URL = "https://zqcwhsxaawmrckbglcim.supabase.co";
   var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpxY3doc3hhYXdtcmNrYmdsY2ltIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM2MDcwMTAsImV4cCI6MjA5OTE4MzAxMH0.Po9nINJ7rWtnP_iH6jyg322MvgW4ayrXLFbyJVrn8b4";
   var STORAGE_KEY = "bt-session";
-  var LOGIN_URL = "index.html";
+  var LOGIN_URL = "staff-login.html";
 
   function loadSession(){
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); }
@@ -142,8 +142,7 @@
   }
 
   function redirectToLogin(){
-    var returnTo = location.href.split("#")[0];
-    location.href = LOGIN_URL + "?return_to=" + encodeURIComponent(returnTo) + "&purpose=training";
+    location.href = LOGIN_URL;
   }
 
   function authFetch(path, opts){
@@ -161,24 +160,11 @@
 
   var currentUser = null;
 
-  function esc(s){
-    var d = document.createElement("div");
-    d.textContent = (s === null || s === undefined) ? "" : String(s);
-    return d.innerHTML;
-  }
 
-  function fmtDate(iso){
-    if (!iso) return "—";
-    var d = new Date(iso);
-    return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
-  }
 
-  function todayStr(){
-    var d = new Date();
-    var m = String(d.getMonth() + 1).padStart(2, "0");
-    var day = String(d.getDate()).padStart(2, "0");
-    return d.getFullYear() + "-" + m + "-" + day;
-  }
+
+
+
 
   // ---------- init / auth ----------
 
@@ -197,7 +183,7 @@
       if (!res.ok){ redirectToLogin(); return; }
       return res.json().then(function(user){
         currentUser = user;
-        return authFetch("/rest/v1/profiles?id=eq." + encodeURIComponent(user.id) + "&select=is_trainer,full_name,email,trainer_frozen");
+        return authFetch("/rest/v1/profiles?id=eq." + encodeURIComponent(user.id) + "&select=is_admin,is_trainer,full_name,email,trainer_frozen");
       });
     }).then(function(res){
       if (!res) return;
@@ -205,6 +191,11 @@
     }).then(function(rows){
       if (!rows) return;
       var profile = rows[0];
+      // The admin's portal is admin.html (its roster shows every student).
+      if (profile && profile.is_admin){
+        location.replace("admin.html");
+        return;
+      }
       if (!profile || !profile.is_trainer){
         document.getElementById("gate").classList.add("hidden");
         document.getElementById("denied").classList.remove("hidden");
@@ -218,334 +209,24 @@
       document.getElementById("whoami").textContent = "Signed in as " + (profile.email || currentUser.email || "");
       document.getElementById("gate").classList.add("hidden");
       document.getElementById("app").classList.remove("hidden");
-      loadStudents();
+      window.StaffRoster.mount({
+        container: document.getElementById("rosterBody"),
+        mode: "trainer",
+        authFetch: authFetch,
+        supabaseUrl: SUPABASE_URL,
+        loadStudents: function(fields){
+          return authFetch("/rest/v1/profiles?trainer_id=eq." + encodeURIComponent(currentUser.id) + "&select=" + fields + "&order=full_name.asc.nullslast")
+            .then(function(r){ if (!r.ok) throw new Error("load"); return r.json(); });
+        }
+      });
     }).catch(function(){
       document.getElementById("gate").textContent = "Something went wrong checking your access. Please refresh.";
     });
   }
 
-  // ---------- vocab helpers (per-category, mirrors admin.html's computeCategoryState) ----------
-
-  function vocabPoolFromResults(results){
-    // results is the placement_results.results jsonb: { con:{pct,score,total,missed:[...]}, fin:{...}, ... }
-    var byCategory = {};
-    if (!results) return byCategory;
-    Object.keys(results).forEach(function(cat){
-      var c = results[cat];
-      if (!c) return;
-      byCategory[cat] = { total: c.total || 0, missed: (c.missed || []).slice() };
-    });
-    return byCategory;
-  }
-
-  // Per-category training state derived from the pre-test's missed words plus that
-  // category's rounds so far. A word gets at most 2 passes (initial + 1 retry).
-  function computeCategoryState(categoryResult, rounds){
-    var missedWords = (categoryResult && categoryResult.missed) || [];
-    var attempts = {}, lastStatus = {}, inOpenRound = {};
-    var sorted = (rounds || []).slice().sort(function(a,b){ return a.round_number - b.round_number; });
-
-    sorted.forEach(function(r){
-      (r.words || []).forEach(function(w){
-        attempts[w.word] = (attempts[w.word] || 0) + 1;
-        if (r.status === "assigned"){
-          inOpenRound[w.word] = true;
-        } else {
-          lastStatus[w.word] = w.status;
-          inOpenRound[w.word] = false;
-        }
-      });
-    });
-
-    var untrainedPool = [], retryPool = [], inProgress = [], masteredCount = 0;
-    missedWords.forEach(function(word){
-      var n = attempts[word] || 0;
-      if (n === 0){ untrainedPool.push(word); return; }
-      if (inOpenRound[word]){ inProgress.push(word); return; }
-      var status = lastStatus[word];
-      if (n === 1 && status !== "correct"){ retryPool.push(word); return; }
-      if (status === "correct") masteredCount++;
-    });
-
-    var resolvedCount = missedWords.length - untrainedPool.length - retryPool.length - inProgress.length;
-
-    return {
-      totalMissed: missedWords.length,
-      masteredCount: masteredCount,
-      resolvedCount: resolvedCount
-    };
-  }
-
-  // Rolls every category's state up into one summary line for the student list.
-  function computeVocabSummary(preResults, groups){
-    var byCat = vocabPoolFromResults(preResults);
-    var groupsByCategory = {};
-    (groups || []).forEach(function(g){
-      if (!groupsByCategory[g.category]) groupsByCategory[g.category] = [];
-      groupsByCategory[g.category].push(g);
-    });
-    var totalMissed = 0, masteredCount = 0, resolvedCount = 0;
-    Object.keys(byCat).forEach(function(cat){
-      var state = computeCategoryState(byCat[cat], groupsByCategory[cat]);
-      totalMissed += state.totalMissed;
-      masteredCount += state.masteredCount;
-      resolvedCount += state.resolvedCount;
-    });
-    return { totalMissed: totalMissed, masteredCount: masteredCount, resolvedCount: resolvedCount };
-  }
-
-  // ---------- students ----------
-
-  function loadStudents(){
-    var body = document.getElementById("studentsBody");
-    authFetch("/rest/v1/profiles?trainer_id=eq." + encodeURIComponent(currentUser.id) + "&select=id,full_name,email,company,student_type&order=full_name.asc")
-      .then(function(r){ return r.ok ? r.json() : []; })
-      .then(function(students){
-        document.getElementById("studentsEmpty").classList.toggle("hidden", students.length > 0);
-        if (!students.length){ body.innerHTML = ""; return; }
-        return Promise.all([
-          Promise.all(students.map(function(s){
-            return authFetch("/rest/v1/grammar_diagnostic_results?user_id=eq." + encodeURIComponent(s.id) + "&select=overall_pct,created_at&order=created_at.desc&limit=1")
-              .then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; });
-          })),
-          Promise.all(students.map(function(s){
-            return authFetch("/rest/v1/placement_results?user_id=eq." + encodeURIComponent(s.id) + "&test_type=eq.pre&select=results&order=created_at.asc&limit=1") // baseline = EARLIEST pre-test
-              .then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; });
-          })),
-          Promise.all(students.map(function(s){
-            return authFetch("/rest/v1/vocab_training_groups?user_id=eq." + encodeURIComponent(s.id) + "&select=*&order=round_number.asc")
-              .then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; });
-          })),
-          Promise.all(students.map(function(s){
-            return authFetch("/rest/v1/language_clarity_results?user_id=eq." + encodeURIComponent(s.id) + "&select=id,recording_path,session_date,created_at&order=created_at.desc")
-              .then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; });
-          }))
-        ]).then(function(all){
-          body.innerHTML = "";
-          students.forEach(function(s, i){
-            var grammarRows = all[0][i] || [];
-            var preRows = all[1][i] || [];
-            var groups = all[2][i] || [];
-            var clarityRows = all[3][i] || [];
-            var vocabState = preRows[0] ? computeVocabSummary(preRows[0].results, groups) : null;
-            body.appendChild(renderStudentBlock(s, grammarRows[0], vocabState, clarityRows));
-          });
-        });
-      })
-      .catch(function(){
-        body.innerHTML = '<div class="empty">Couldn\'t load your students. Please refresh.</div>';
-      });
-  }
-
-  function renderStudentBlock(student, latestGrammar, vocabState, clarityRows){
-    var wrap = document.createElement("div");
-    wrap.className = "student-block";
-
-    var head = document.createElement("div");
-    head.className = "student-head";
-    var metaBits = [];
-    if (latestGrammar && latestGrammar.overall_pct !== null && latestGrammar.overall_pct !== undefined){
-      metaBits.push("Grammar: " + Math.round(latestGrammar.overall_pct) + "%");
-    }
-    if (vocabState){
-      if (vocabState.totalMissed > 0){
-        metaBits.push("Vocab: " + vocabState.resolvedCount + " / " + vocabState.totalMissed + " resolved in training (" + vocabState.masteredCount + " mastered)");
-      } else {
-        metaBits.push("Vocab: no missed words to train");
-      }
-    }
-    if (clarityRows && clarityRows.length){
-      metaBits.push("Language Clarity: " + clarityRows.length + " recording" + (clarityRows.length === 1 ? "" : "s"));
-    }
-    head.innerHTML =
-      '<div><span class="sname">' + esc(student.full_name || student.email || "—") + '</span> ' +
-      '<span class="smeta">' + esc(student.email || "") + (student.company ? " · " + esc(student.company) : "") + '</span></div>' +
-      '<div class="smeta">' + esc(metaBits.join(" · ") || "No results yet") + '</div>';
-    wrap.appendChild(head);
-
-    if (clarityRows && clarityRows.length){
-      wrap.appendChild(renderClarityBlock(clarityRows));
-    }
-
-    var notesArea = document.createElement("div");
-    notesArea.className = "notes-area hidden";
-    wrap.appendChild(notesArea);
-
-    var loaded = false;
-    head.addEventListener("click", function(){
-      notesArea.classList.toggle("hidden");
-      if (!notesArea.classList.contains("hidden") && !loaded){
-        loaded = true;
-        loadNotesInto(notesArea, student);
-      }
-    });
-
-    return wrap;
-  }
-
-  function renderClarityBlock(clarityRows){
-    var box = document.createElement("div");
-    box.style.marginTop = "8px";
-    clarityRows.forEach(function(row){
-      var line = document.createElement("div");
-      line.className = "stat-line";
-      line.textContent = "Language Clarity recording — " + fmtDate(row.session_date || row.created_at) + " ";
-      if (row.recording_path){
-        var btn = document.createElement("button");
-        btn.className = "mini-btn";
-        btn.textContent = "Get link";
-        btn.addEventListener("click", function(){
-          btn.disabled = true; btn.textContent = "Signing…";
-          getRecordingSignedUrl(row.recording_path).then(function(url){
-            btn.disabled = false; btn.textContent = "Get link";
-            if (url){
-              window.open(url, "_blank");
-            } else {
-              alert("Couldn't get a link.");
-            }
-          });
-        });
-        line.appendChild(btn);
-      }
-      box.appendChild(line);
-    });
-    return box;
-  }
-
-  function getRecordingSignedUrl(path){
-    return authFetch("/storage/v1/object/sign/recordings/" + path, {
-      method: "POST",
-      body: JSON.stringify({ expiresIn: 3600 })
-    }).then(function(res){ return res.ok ? res.json() : null; }).then(function(data){
-      if (!data || !data.signedURL) return null;
-      return SUPABASE_URL + "/storage/v1" + data.signedURL;
-    }).catch(function(){ return null; });
-  }
-
-  function loadNotesInto(container, student){
-    container.innerHTML = '<div class="empty">Loading notes…</div>';
-    authFetch("/rest/v1/progress_log?user_id=eq." + encodeURIComponent(student.id) + "&select=id,session_date,track_id,objective_key,notes,created_at&order=session_date.desc")
-      .then(function(r){ return r.ok ? r.json() : []; })
-      .then(function(rows){
-        container.innerHTML = "";
-        if (!rows.length){
-          var empty = document.createElement("div");
-          empty.className = "empty";
-          empty.textContent = "No notes yet.";
-          container.appendChild(empty);
-        } else {
-          rows.forEach(function(row){
-            var noteDiv = document.createElement("div");
-            noteDiv.className = "note-row";
-            var meta = [fmtDate(row.session_date)];
-            if (row.track_id) meta.push(row.track_id);
-            if (row.objective_key) meta.push(row.objective_key);
-            noteDiv.innerHTML =
-              '<div class="nmeta">' + esc(meta.join(" · ")) + '</div>' +
-              '<div>' + esc(row.notes || "") + '</div>';
-            container.appendChild(noteDiv);
-          });
-        }
-        container.appendChild(renderAddNoteForm(student));
-      })
-      .catch(function(){
-        container.innerHTML = '<div class="empty">Couldn\'t load notes.</div>';
-      });
-  }
-
-  function renderAddNoteForm(student){
-    var form = document.createElement("div");
-    form.style.marginTop = "12px";
-
-    var row1 = document.createElement("div");
-    row1.className = "form-grid";
-
-    var dateField = document.createElement("div");
-    dateField.className = "field";
-    dateField.innerHTML = "Date";
-    var dateInput = document.createElement("input");
-    dateInput.type = "date";
-    dateInput.value = todayStr();
-    dateField.appendChild(dateInput);
-    row1.appendChild(dateField);
-
-    var trackField = document.createElement("div");
-    trackField.className = "field";
-    trackField.innerHTML = "Track";
-    var trackSelect = document.createElement("select");
-    ["vocabulary", "grammar", "language_clarity"].forEach(function(t){
-      var o = document.createElement("option");
-      o.value = t; o.textContent = t;
-      trackSelect.appendChild(o);
-    });
-    trackField.appendChild(trackSelect);
-    row1.appendChild(trackField);
-
-    var objField = document.createElement("div");
-    objField.className = "field";
-    objField.innerHTML = "Objective (optional)";
-    var objInput = document.createElement("input");
-    objInput.type = "text";
-    objInput.style.width = "160px";
-    objInput.placeholder = "e.g. conditionals";
-    objField.appendChild(objInput);
-    row1.appendChild(objField);
-
-    form.appendChild(row1);
-
-    var notesField = document.createElement("div");
-    notesField.className = "field";
-    notesField.style.marginTop = "10px";
-    notesField.innerHTML = "Note";
-    var notesArea = document.createElement("textarea");
-    notesField.appendChild(notesArea);
-    form.appendChild(notesField);
-
-    var btnRow = document.createElement("div");
-    btnRow.style.marginTop = "8px";
-    var saveBtn = document.createElement("button");
-    saveBtn.className = "btn";
-    saveBtn.textContent = "Add note";
-    btnRow.appendChild(saveBtn);
-    var msg = document.createElement("div");
-    msg.className = "row-msg";
-    btnRow.appendChild(msg);
-    form.appendChild(btnRow);
-
-    saveBtn.addEventListener("click", function(){
-      var text = notesArea.value.trim();
-      if (!text){ msg.style.color = "var(--bad)"; msg.textContent = "Write a note first."; return; }
-      saveBtn.disabled = true; saveBtn.textContent = "Saving…"; msg.textContent = "";
-      authFetch("/rest/v1/progress_log", {
-        method: "POST",
-        headers: { "Prefer": "return=minimal" },
-        body: JSON.stringify({
-          user_id: student.id,
-          session_date: dateInput.value || todayStr(),
-          track_id: trackSelect.value,
-          objective_key: objInput.value.trim() || null,
-          notes: text
-        })
-      }).then(function(res){
-        saveBtn.disabled = false; saveBtn.textContent = "Add note";
-        if (res.ok){
-          notesArea.value = "";
-          objInput.value = "";
-          var container = form.parentElement;
-          loadNotesInto(container, student);
-        } else {
-          msg.style.color = "var(--bad)";
-          msg.textContent = "Something went wrong.";
-        }
-      }).catch(function(){
-        saveBtn.disabled = false; saveBtn.textContent = "Add note";
-        msg.style.color = "var(--bad)";
-        msg.textContent = "Network error.";
-      });
-    });
-
-    return form;
-  }
+  document.getElementById("frozenSignout").addEventListener("click", function(){
+    clearSession();
+  });
 
   document.getElementById("signoutBtn").addEventListener("click", function(){
     clearSession();

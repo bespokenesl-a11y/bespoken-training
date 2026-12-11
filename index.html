@@ -623,7 +623,7 @@ title.textContent = 'Your training';
 box.appendChild(title);
 try{
 var v = await authFetch('/rest/v1/vocab_training_groups?user_id=eq.' + session.user.id + '&status=neq.completed&select=status');
-var l = await authFetch('/rest/v1/language_clarity_sound_objectives?user_id=eq.' + session.user.id + '&status=eq.assigned&select=id&limit=1');
+var l = await authFetch('/rest/v1/language_clarity_sound_objectives?user_id=eq.' + session.user.id + '&status=neq.available&select=id&limit=1');
 if(!v.ok || !l.ok) throw new Error('load');
 var vRows = await v.json();
 var lRows = await l.json();
@@ -737,13 +737,46 @@ summaryEl.textContent = 'Could not check your access status right now.';
 }
 }
 
-function enterDashboard(){
+// Trainers and admins have their own portals. Opened without a return_to,
+// this page sends them there; with one, it only offers "Continue". Staff
+// never see the access-code box.
+async function staffPortal(session){
+try{
+var res = await authFetch('/rest/v1/profiles?id=eq.' + session.user.id + '&select=is_admin,is_trainer');
+if(!res.ok) return null;
+var rows = await res.json();
+var p = rows && rows[0];
+if(p && p.is_admin) return 'admin.html';
+if(p && p.is_trainer) return 'trainer.html';
+}catch(e){ /* treat as a student */ }
+return null;
+}
+
+async function enterDashboard(){
 var session = loadSession();
 document.getElementById('authCard').classList.add('hidden');
 document.getElementById('recoveryCard').classList.add('hidden');
+var portal = await staffPortal(session);
+if(portal && !(returnTo && isAllowedReturnTo(returnTo))){
+location.replace(portal);
+return;
+}
 document.getElementById('dashCard').classList.remove('hidden');
 document.getElementById('whoami').textContent = (session.user && session.user.email) || '';
+if(portal){
+document.getElementById('redeemBlock').classList.add('hidden');
+document.getElementById('trainingSection').classList.add('hidden');
+document.querySelector('#dashCard h1').textContent = 'Staff account';
+var summary = document.getElementById('accessSummary');
+summary.textContent = 'You are signed in as staff. ';
+var link = document.createElement('a');
+link.href = portal;
+link.style.color = 'var(--ice)';
+link.textContent = portal === 'admin.html' ? 'Go to the admin portal' : 'Go to the trainer portal';
+summary.appendChild(link);
+} else {
 refreshAccessArea();
+}
 
 // Hand off to whatever assessment sent us here, now that we have a
 // session. Tokens travel in the URL fragment (never sent to the server
