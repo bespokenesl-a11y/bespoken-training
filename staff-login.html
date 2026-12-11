@@ -491,6 +491,11 @@
     document.getElementById("loginCard").classList.add("hidden");
     document.getElementById("recoveryCard").classList.remove("hidden");
   } else {
+    // Sent here by staff-session.js when a session could not be renewed.
+    if (/[?&]expired=1(&|$)/.test(location.search)){
+      showMsg(document.getElementById("loginMsg"), "Your session expired — please sign in again.", true);
+      history.replaceState(null, "", location.pathname);
+    }
     checkExistingSession();
   }
 })();
