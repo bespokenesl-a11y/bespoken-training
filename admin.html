@@ -1269,14 +1269,14 @@ var vocabCache = null; // { profiles, preByUser, groupsByUser: { user_id: { cate
 function loadVocabTrainingData(){
 return Promise.all([
 authFetch("/rest/v1/profiles?select=id,full_name,email&order=full_name.asc").then(function(r){ return r.ok ? r.json() : []; }),
-authFetch("/rest/v1/placement_results?user_id=not.is.null&test_type=eq.pre&select=user_id,results,created_at&order=created_at.desc").then(function(r){ return r.ok ? r.json() : []; }),
+authFetch("/rest/v1/placement_results?user_id=not.is.null&test_type=eq.pre&select=user_id,results,created_at&order=created_at.asc").then(function(r){ return r.ok ? r.json() : []; }),
 authFetch("/rest/v1/vocab_training_groups?select=*&order=round_number.asc").then(function(r){ return r.ok ? r.json() : []; })
 ]).then(function(results){
 var profiles = results[0] || [];
 var preRows = results[1] || [];
 var groupRows = results[2] || [];
 var preByUser = {};
-preRows.forEach(function(row){ if (!preByUser[row.user_id]) preByUser[row.user_id] = row; }); // most recent pre-test per user
+preRows.forEach(function(row){ if (!preByUser[row.user_id]) preByUser[row.user_id] = row; }); // baseline = EARLIEST pre-test per user; retakes never count as progress
 var groupsByUser = {};
 groupRows.forEach(function(g){
 if (!groupsByUser[g.user_id]) groupsByUser[g.user_id] = {};
