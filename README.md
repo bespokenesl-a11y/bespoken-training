@@ -10,9 +10,13 @@ Student and staff training pages for Bespoken English, an online English trainin
 | `clarity-focus.html` | Your Clarity Focus: a student's Language Clarity objectives |
 | `practice.html` | Practice your sound: sound-by-sound practice |
 | `record-studio.html` | Word recording studio for recording practice-word audio |
-| `trainer.html` | Trainer workspace |
-| `admin.html` | Admin panel |
+| `trainer.html` | Trainer portal: roster of the trainer's own students |
+| `admin.html` | Admin portal: roster of every student, then the other admin panels |
 | `staff-login.html` | Staff sign-in |
+
+## Shared staff script
+
+- `staff-roster.js`: the student roster used by `admin.html` and `trainer.html`. Each student's name opens their signup information; the Language Clarity, B-ESL and Vocabulary links open that track's objectives, training status, results and notes. B-ESL (Business English as a Second Language) is stored as "grammar" in the database.
 
 ## Shared Language Clarity scripts
 

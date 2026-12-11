@@ -257,7 +257,7 @@
     var parts = key.split('|');
     try {
       var url = SUPABASE_URL + '/rest/v1/language_clarity_sound_objectives?select=id&user_id=eq.' + encodeURIComponent(uid) +
-        '&status=eq.assigned&phoneme=eq.' + encodeURIComponent(parts[0]) + '&position=eq.' + encodeURIComponent(parts[1]) + '&limit=1';
+        '&status=neq.available&phoneme=eq.' + encodeURIComponent(parts[0]) + '&position=eq.' + encodeURIComponent(parts[1]) + '&limit=1';
       var r = await fetch(url, { headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + session.access_token } });
       if (r.status === 401 || r.status === 403) { location.replace('index.html'); return; }
       if (!r.ok) throw new Error('status ' + r.status);

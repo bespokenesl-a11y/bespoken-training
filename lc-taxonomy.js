@@ -5,9 +5,9 @@
  * (CONSONANT_INFO / VOWEL_INFO / FINAL_CLUSTERS / SYLLABIC_CONSONANTS /
  * CATEGORY_ORDER / classify()). It is the single source of truth for
  * phoneme -> category + plain-English gloss, used by:
- *   - admin.html (Language Clarity — sound assignments panel)
+ *   - staff-roster.js (the Language Clarity view in the admin.html and
+ *     trainer.html student roster)
  *   - clarity-focus.html (student "Your Clarity Focus" page)
- *   - trainer.html (student progress summaries)
  *
  * Do NOT hand-maintain a second copy of this mapping anywhere else in the
  * site. If the taxonomy changes, change it here (and in psa_build.py,
