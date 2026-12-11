@@ -115,6 +115,7 @@
   </div>
 
 <script src="lc-taxonomy.js"></script>
+<script src="staff-session.js"></script>
 <script src="staff-roster.js"></script>
 <script>
 (function(){
@@ -145,18 +146,10 @@
     location.href = LOGIN_URL;
   }
 
-  function authFetch(path, opts){
-    opts = opts || {};
-    var session = loadSession();
-    var headers = {
-      "apikey": SUPABASE_ANON_KEY,
-      "Authorization": "Bearer " + ((session && session.access_token) || ""),
-      "Content-Type": "application/json"
-    };
-    if (opts.headers){ for (var k in opts.headers){ headers[k] = opts.headers[k]; } }
-    opts.headers = headers;
-    return fetch(SUPABASE_URL + path, opts);
-  }
+  // Renews the session when the access token expires; see staff-session.js.
+  var authFetch = StaffSession.createAuthFetch({
+    url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, storageKey: STORAGE_KEY, loginUrl: LOGIN_URL
+  });
 
   var currentUser = null;
 
