@@ -257,6 +257,41 @@ setRecoveryFlag(true);
 }
 var recoveryPending = !!(recoveryLink && recoveryLink.tokens) || hasRecoveryFlag();
 
+// ---- session handoff back from the other Bespoken apps (e.g. "Return to your
+// training" in vocabulary retest.html): #bt_access_token=...&bt_refresh_token=...
+// Same fragment format this page sends out. Read once, then strip it from the
+// address bar so tokens never linger in history or a copied link. ----
+function parseHandoffHash(){
+var hash = location.hash || '';
+if (hash.indexOf('bt_access_token=') === -1) return null;
+var params = new URLSearchParams(hash.replace(/^#/, ''));
+var at = params.get('bt_access_token');
+if (!at) return null;
+return { access_token: at, refresh_token: params.get('bt_refresh_token') || '' };
+}
+function tokenSecondsLeft(token){
+try{
+var part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+while (part.length % 4) part += '=';
+var exp = JSON.parse(atob(part)).exp;
+return typeof exp === 'number' ? Math.floor(exp - Date.now() / 1000) : 0;
+}catch(e){ return 0; }
+}
+var handoffTokens = recoveryLink ? null : parseHandoffHash();
+if (handoffTokens){
+history.replaceState(null, '', location.pathname + location.search);
+// Lifetime comes from the token itself, so refreshIfNeeded() renews it if
+// it is already expired or close to it. User details are loaded on boot.
+saveSession({
+access_token: handoffTokens.access_token,
+refresh_token: handoffTokens.refresh_token,
+// At least 1: refreshIfNeeded() reads 0 as "unknown" and assumes an hour.
+expires_in: Math.max(tokenSecondsLeft(handoffTokens.access_token), 1),
+issued_at: Date.now(),
+user: null
+});
+}
+
 // ---- return_to allowlist: after sign-in, session tokens are only ever handed
 // to these exact hosts (https only). Anything else is ignored. Relative links
 // (e.g. clarity-focus.html) resolve to bespokenesl-a11y.github.io, so they pass. ----
@@ -893,6 +928,16 @@ showNewLinkOption();
 } else {
 (async function init(){
 var session = await refreshIfNeeded();
+// A handed-off session has no user details yet; fetch them, or start
+// over at sign-in if the tokens turn out not to be valid.
+if(session && !session.user){
+try{
+var userRes = await authFetch('/auth/v1/user');
+if(!userRes.ok) throw new Error('user');
+session.user = await userRes.json();
+saveSession(session);
+}catch(e){ clearSession(); session = null; }
+}
 if(session){
 await applyPendingProfile();
 enterDashboard();
