@@ -309,7 +309,7 @@
               .then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; });
           })),
           Promise.all(students.map(function(s){
-            return authFetch("/rest/v1/placement_results?user_id=eq." + encodeURIComponent(s.id) + "&test_type=eq.pre&select=results&order=created_at.desc&limit=1")
+            return authFetch("/rest/v1/placement_results?user_id=eq." + encodeURIComponent(s.id) + "&test_type=eq.pre&select=results&order=created_at.asc&limit=1") // baseline = EARLIEST pre-test
               .then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; });
           })),
           Promise.all(students.map(function(s){
