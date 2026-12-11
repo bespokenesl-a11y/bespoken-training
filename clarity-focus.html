@@ -53,6 +53,10 @@ h1{font-family:Georgia,serif; font-size:24px; margin:0 0 4px;}
 .sound-card .meta{color:var(--ink-dim); font-size:12.5px; margin-top:4px; line-height:1.5;}
 .badge{display:inline-block; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:700;}
 .badge.assigned{background:#1a2a4a; color:var(--ice);}
+.badge.met{background:rgba(46,125,91,.22); color:#8fe0bb;}
+.badge.continue{background:rgba(227,168,87,.18); color:var(--warn);}
+.badge.untested{background:rgba(255,255,255,.06); color:var(--ink-dim);}
+.sound-card .result{font-size:13px; margin-top:6px; line-height:1.5;}
 .empty{color:var(--ink-dim); font-size:14px; padding:8px 2px;}
 .btn{background:var(--ice); color:var(--navy); border:none; border-radius:9px; padding:11px 20px; font-size:14px; font-weight:700; cursor:pointer; text-decoration:none; display:inline-block;}
 .btn:hover{filter:brightness(1.05);}
@@ -86,9 +90,11 @@ h1{font-family:Georgia,serif; font-size:24px; margin:0 0 4px;}
 
   <div class="panel" id="progressPanel">
     <h2>Your progress</h2>
-    <p class="desc">This is exactly the report Phil uses too — same numbers, same page, so we can talk through anything together, item by item.</p>
+    <p class="desc">This is exactly the report Phil uses too — same numbers, same page, so we can talk through anything together, item by item. A sound's objective is met when its post-test score is 90 or higher.</p>
     <div class="progress-grid">
       <div class="progress-stat"><div class="n" id="statAssigned">0</div><div class="l">Assigned sounds</div></div>
+      <div class="progress-stat"><div class="n" id="statMet">0</div><div class="l">Objectives met</div></div>
+      <div class="progress-stat"><div class="n" id="statTested">0</div><div class="l">Post-tested so far</div></div>
     </div>
     <div id="roundsList" style="margin-top:18px;"></div>
     <div class="empty hidden" id="roundsEmpty">No training rounds recorded yet.</div>
@@ -168,7 +174,9 @@ function esc(s){
 
 function fmtDate(iso){
   if (!iso) return "—";
-  var d = new Date(iso);
+  // Plain dates (YYYY-MM-DD) are shown as written, without a timezone shift.
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  var d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(iso);
   return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
@@ -259,7 +267,7 @@ function loadData(){
 
   return Promise.all([
     authFetch("/rest/v1/language_clarity_sound_objectives?user_id=eq." + encodeURIComponent(viewedId) +
-      "&status=neq.available&select=id,position,phoneme,category,gloss,heard,freq_label,example_word,status,round,assigned_note,pending_sri_migration&order=round.desc"),
+      "&status=neq.available&select=id,position,phoneme,category,gloss,heard,freq_label,example_word,status,round,assigned_note,pending_sri_migration,post_test_pct,post_test_date&order=round.desc"),
     authFetch("/rest/v1/language_clarity_rounds?user_id=eq." + encodeURIComponent(viewedId) +
       "&select=id,round_number,participant_type,status,requested_at,approved_at,completed_at,pre_test_result_id,post_test_result_id&order=round_number.asc")
   ]).then(function(results){
@@ -277,7 +285,10 @@ function loadData(){
 
 function renderProgress(objectives, rounds){
   // A sound is either assigned or available; only assigned ones reach this page.
-  document.getElementById("statAssigned").textContent = objectives.filter(function(o){ return o.status !== "available"; }).length;
+  // "Met" and "post-tested" come only from the post-test scores.
+  document.getElementById("statAssigned").textContent = objectives.length;
+  document.getElementById("statMet").textContent = objectives.filter(function(o){ return scoreState(o) === "met"; }).length;
+  document.getElementById("statTested").textContent = objectives.filter(function(o){ return scoreState(o) !== "untested"; }).length;
 
   var listEl = document.getElementById("roundsList");
   var emptyEl = document.getElementById("roundsEmpty");
@@ -333,6 +344,19 @@ function renderRecordPanel(rounds){
   }
 }
 
+var LC_GOAL = 90;
+function scoreState(o){
+  if (o.post_test_pct === null || o.post_test_pct === undefined) return "untested";
+  return o.post_test_pct >= LC_GOAL ? "met" : "continue";
+}
+function resultHtml(o){
+  var st = scoreState(o);
+  var when = o.post_test_date ? " on " + esc(fmtDate(o.post_test_date)) : "";
+  if (st === "met") return "<span class=\"badge met\">Objective met</span> Post-test score " + esc(o.post_test_pct) + when + ". Nicely done — keep practicing whenever you like to keep it sharp.";
+  if (st === "continue") return "<span class=\"badge continue\">Continue training</span> Post-test score " + esc(o.post_test_pct) + when + ". You're building this one — keep practicing and we'll check it again together.";
+  return "<span class=\"badge untested\">Not yet tested</span> We'll check this sound together at your post-test.";
+}
+
 function renderSounds(objectives){
   var wrap = document.getElementById("categoriesWrap");
   var emptyEl = document.getElementById("soundsEmpty");
@@ -381,7 +405,8 @@ function renderSounds(objectives){
         "<span class=\"badge assigned\">Assigned</span></div>" +
         "<div class=\"meta\">What we heard: " + esc(heardText || "—") +
         (o.freq_label ? " · " + esc(o.freq_label) : "") +
-        (o.example_word ? " · example: " + esc(o.example_word) : "") + "</div>";
+        (o.example_word ? " · example: " + esc(o.example_word) : "") + "</div>" +
+        "<div class=\"result\">" + resultHtml(o) + "</div>";
       var pkey = o.phoneme + "|" + o.position;
       var hasList = window.LC_PRACTICE && window.LC_PRACTICE[pkey];
       var extra = document.createElement("div");
