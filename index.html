@@ -70,6 +70,7 @@ background:var(--ice);color:var(--navy);font-weight:700;font-size:15px;cursor:po
 .train-card .btn{margin-top:12px;padding:10px;font-size:14px;}
 .train-title{font-size:15px;font-weight:600;margin:22px 0 0;}
 </style>
+<script src="idle-timeout.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -926,11 +927,25 @@ showMsg(document.getElementById('recoveryMsg'),
 showNewLinkOption();
 }
 } else {
+// Signed out by idle-timeout.js: show the sign-in form with the reason, and
+// take the flag out of the address bar so a reload does not repeat it.
+var idleSignedOut = qs.get('signed_out') === 'idle';
+if(idleSignedOut){
+document.getElementById('signupView').classList.add('hidden');
+document.getElementById('loginView').classList.remove('hidden');
+showMsg(document.getElementById('loginMsg'), (window.IdleTimeout && IdleTimeout.signedOutMessage) ||
+'You were signed out after 30 minutes of inactivity. Please sign in again.', false);
+var cleanQs = new URLSearchParams(location.search);
+cleanQs.delete('signed_out');
+history.replaceState(null, '', location.pathname + (cleanQs.toString() ? '?' + cleanQs.toString() : ''));
+}
 (async function init(){
 var session = await refreshIfNeeded();
 // A handed-off session has no user details yet; fetch them, or start
-// over at sign-in if the tokens turn out not to be valid.
-if(session && !session.user){
+// over at sign-in if the tokens turn out not to be valid. After an idle
+// sign-out on another Bespoken site, check again: that sign-out ends the
+// same session this page may still hold.
+if(session && (!session.user || idleSignedOut)){
 try{
 var userRes = await authFetch('/auth/v1/user');
 if(!userRes.ok) throw new Error('user');

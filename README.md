@@ -14,6 +14,10 @@ Student and staff training pages for Bespoken English, an online English trainin
 | `admin.html` | Admin portal: roster of every student, then the other admin panels |
 | `staff-login.html` | Staff sign-in |
 
+## Shared student script
+
+- `idle-timeout.js`: signs students out after 30 minutes with no activity (a warning comes 2 minutes before). Loaded on `index.html`, `clarity-focus.html` and `practice.html` only. Admins and trainers are never signed out by it. The same file, pointing to this site's sign-in page, is in the vocabulary-placement-test repo.
+
 ## Shared staff script
 
 - `staff-roster.js`: the student roster used by `admin.html` and `trainer.html`. Each student's name opens their signup information; the Language Clarity, B-ESL and Vocabulary links open that track's objectives, training status, results and notes. B-ESL (Business English as a Second Language) is stored as "grammar" in the database.
